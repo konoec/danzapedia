@@ -37,8 +37,8 @@
 
 ## Tasks
 
-- [ ] **T1** (`S1`) | route: `inline` (setup secuencial de dependencias, cliente DB y migrator) | risk: `item 5 (dependencies & DB tooling)` | status: `in_progress` | commit: `pending` — Instalar dependencias DB/Drizzle/PGlite y crear cliente dual + runner de `migrations/*.sql` con TDD.
-- [ ] **T2** (`S2`) | route: `inline` (esquema SQL inicial y mapeo Drizzle cohesivo) | risk: `item 1, item 5 (initial PostgreSQL schema & migrations)` | status: `pending` | commit: `pending` — Implementar `migrations/20261213160000_initial_schema.sql` y `src/infrastructure/db/schema.ts` + tests de constraints en PGlite.
+- [x] **T1** (`S1`) | route: `inline` (setup secuencial de dependencias, cliente DB y migrator) | risk: `item 5 (dependencies & DB tooling)` | status: `done` | commit: `4ee177f` — Instalar dependencias DB/Drizzle/PGlite y crear cliente dual + runner de `migrations/*.sql` con TDD.
+- [ ] **T2** (`S2`) | route: `inline` (esquema SQL inicial y mapeo Drizzle cohesivo) | risk: `item 1, item 5 (initial PostgreSQL schema & migrations)` | status: `in_progress` | commit: `pending` — Implementar `migrations/20261213160000_initial_schema.sql` y `src/infrastructure/db/schema.ts` + tests de constraints en PGlite.
 - [ ] **T3** (`S3`) | route: `inline` (descarga/normalización de Datos Abiertos + seed + `UbigeoRepository`) | risk: `item 1 (authoritative UBIGEO catalog dataset & seed)` | status: `pending` | commit: `pending` — Incorporar catálogo oficial UBIGEO INEI desde Datos Abiertos, seed idempotente y `UbigeoRepository` con TDD.
 - [ ] **T4** (`S4`) | route: `inline` (puertos y repositorios cohesivos ~250 líneas) | risk: `none` | status: `pending` | commit: `pending` — Implementar `ProductoraRepository` y `CoberturaRepository` con tests de integración en PGlite.
 - [ ] **T5** (`S5`) | route: `inline` (puerto y repositorio de eventos con filtros combinables ~300 líneas) | risk: `none` | status: `pending` | commit: `pending` — Implementar `EventoRepository` (CRUD, estados y filtros públicos paginados) con tests de integración en PGlite.
