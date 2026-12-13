@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:migrate": "tsx src/infrastructure/db/migrate-cli.ts"
+    "db:migrate": "tsx src/infrastructure/db/migrate-cli.ts",
+    "db:seed:ubigeo": "tsx src/infrastructure/db/seed-ubigeo-cli.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
