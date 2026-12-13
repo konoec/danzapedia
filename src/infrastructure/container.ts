@@ -1,3 +1,4 @@
+import type { MediaStorage } from "@/application/ports/media-storage";
 import {
   AdminCoberturaService,
   AdminEventoService,
@@ -16,6 +17,7 @@ import {
   type PgDbHandle,
 } from "@/infrastructure/db/client";
 import type { DanzapediaDbSchema } from "@/infrastructure/db/schema";
+import { createR2MediaStorageFromEnv } from "@/infrastructure/media/r2-media-storage";
 import {
   DrizzleCoberturaRepository,
   DrizzleEventoRepository,
@@ -33,12 +35,14 @@ export interface AppContainer {
   adminEventoService: AdminEventoService;
   adminProductoraService: AdminProductoraService;
   adminCoberturaService: AdminCoberturaService;
+  mediaStorage: MediaStorage;
   getAuth: () => { auth: AppAuth; adminEmail: string };
 }
 
 export function createAppContainer(
   db: AppDb,
   authConfig?: AuthConfig,
+  mediaStorage: MediaStorage = createR2MediaStorageFromEnv(),
 ): AppContainer {
   const ubigeoRepo = new DrizzleUbigeoRepository(db);
   const productoraRepo = new DrizzleProductoraRepository(db);
@@ -76,6 +80,7 @@ export function createAppContainer(
     adminEventoService,
     adminProductoraService,
     adminCoberturaService,
+    mediaStorage,
     getAuth,
   };
 }
