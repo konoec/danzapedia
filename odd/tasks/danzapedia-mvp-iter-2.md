@@ -42,7 +42,7 @@
 - [x] **T3** (`S3`) | route: `inline` (descarga/normalización de Datos Abiertos + seed + `UbigeoRepository`) | risk: `item 1 (authoritative UBIGEO catalog dataset & seed)` | status: `done` | commit: `ccf4b42` — Incorporar catálogo oficial UBIGEO INEI desde Datos Abiertos (25/196/1,874), seed idempotente y `UbigeoRepository` con TDD.
 - [x] **T4** (`S4`) | route: `inline` (puertos y repositorios cohesivos ~250 líneas) | risk: `none` | status: `done` | commit: `7356984` — Implementar `ProductoraRepository` y `CoberturaRepository` con tests de integración en PGlite.
 - [x] **T5** (`S5`) | route: `inline` (puerto y repositorio de eventos con filtros combinables ~300 líneas) | risk: `none` | status: `done` | commit: `83363da` — Implementar `EventoRepository` (CRUD, estados y filtros públicos paginados) con tests de integración en PGlite.
-- [ ] **T6** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk items 1 & 5) | risk: `item 1, item 5` | status: `in_progress` | commit: `pending` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
+- [x] **T6** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk items 1 & 5) | risk: `item 1, item 5` | status: `done` | commit: `b2f9657` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
 
 ## Log
 
@@ -59,3 +59,13 @@
 - **L2 (2026-12-13):** Autorización del usuario (verbatim):
   > desde datos abiertos autorizo
   - Rama `feat/iter-2-db-drizzle-ubigeo` creada desde `5aeed9d`. Plan aprobado con: `pg` + `uuid`, migraciones planas `migrations/YYYYMMDDHHMMSS_*.sql` compatibles con AWS Amplify Gen 3, Better Auth diferido a Iteración 3, y catálogo UBIGEO INEI oficial desde Datos Abiertos.
+
+- **L3 (2026-12-13):** Cierre y verificación independiente de Iteración 2:
+  - Fuente oficial UBIGEO INEI descargada desde Plataforma Nacional de Datos Abiertos del Perú (`UBIGEODISTRITOS.XLSX`, actualizado `2025-12-17`): **25 departamentos, 196 provincias y 1,874 distritos** versionados en `data/ubigeo-inei.json`, validados al 100% contra `validateUbigeoHierarchy`.
+  - Hallazgos reales resueltos durante pruebas y verificación independiente:
+    - PostgreSQL `ON DELETE RESTRICT` retorna SQLSTATE `23001` (`restrict_violation`, no `23503`): manejado en `pg-errors.ts` y `DrizzleProductoraRepository.delete()`.
+    - Arranque en frío paralelo de PGlite WASM en Vitest superaba 5s: `testTimeout` ajustado a `15_000` en `vitest.config.mts` (`0e20e7c`).
+    - Verificador independiente (`odd-verifier`) detectó 2 bloqueantes en `S5`: filtros UBIGEO encadenados con `else if` en lugar de `AND`, y `EventoRepository.update()` permitiendo vaciar campos obligatorios en estado `CANCELADO`. Ambos corregidos + `chk_eventos_publicacion` endurecido a `estado = 'BORRADOR' OR (...)` + tests de regresión (`b2f9657`).
+  - Recheck independiente (`odd-verifier`): **PASS** en `S1–S6`, sin bloqueantes abiertos.
+  - Evidencia final observada: `npm test` (12 archivos, 59/59 tests en verde), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm run build` (Next.js 16.5.1 Turbopack exit 0).
+  - Próximo paso: Revisar/mergear `feat/iter-2-db-drizzle-ubigeo` en `main` (pendiente de decisión del usuario) e iniciar Iteración 3 (Better Auth admin único + endpoints/panel admin + vistas públicas).
