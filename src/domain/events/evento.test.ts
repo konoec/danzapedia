@@ -137,6 +137,25 @@ describe("Evento domain rules (S5)", () => {
     }
   });
 
+  it("blocks transition to PUBLICADO when required fields, optional URLs, or date range are invalid", () => {
+    const invalid = makeValidEvento({
+      estado: "BORRADOR",
+      fecha_inicio: new Date("2026-08-22T14:00:00-05:00"),
+      fecha_fin: new Date("2026-08-22T13:00:00-05:00"),
+      bases_url: "ftp://invalid-bases.pdf",
+      lugar: "",
+    });
+
+    const result = transitionEventoEstado(invalid, "PUBLICADO", catalog);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const fields = result.errors.map((e) => e.field);
+      expect(fields).toEqual(
+        expect.arrayContaining(["fecha_fin", "bases_url", "lugar"]),
+      );
+    }
+  });
+
   it("computes public visibility and upcoming visibility without persisted FINALIZADO", () => {
     expect(isEventoPubliclyVisible("BORRADOR")).toBe(false);
     expect(isEventoPubliclyVisible("PUBLICADO")).toBe(true);

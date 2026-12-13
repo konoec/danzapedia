@@ -38,11 +38,11 @@
 
 ## Tasks
 
-- [ ] **T1** (`S1`) | route: `inline` (bootstrap secuencial único, sin trigger de escritor paralelo) | risk: `item 5 (dependencies & tooling setup)` | status: `pending` | commit: `—` — Bootstrap Next.js 16 + TypeScript + Tailwind CSS + shadcn/ui + Vitest y estructura base.
-- [ ] **T2** (`S2, S3`) | route: `inline` (módulos puros cohesivos ~150 líneas) | risk: `none` | status: `pending` | commit: `—` — Implementar URLs/Google Maps, slugs y validación jerárquica UBIGEO con TDD en Vitest.
-- [ ] **T3** (`S4`) | route: `inline` (lógica temporal cohesiva ~200 líneas) | risk: `none` | status: `pending` | commit: `—` — Implementar reglas de fechas `America/Lima`, rangos multi-día, estado pasado derivado, accesos rápidos y `.ics`/Google Calendar con TDD.
-- [ ] **T4** (`S5, S6`) | route: `inline` (reglas de dominio de Evento, Productora y Cobertura ~250 líneas) | risk: `none` | status: `pending` | commit: `—` — Implementar `Evento` (`BORRADOR | PUBLICADO | CANCELADO`, integridad de publicación), `Productora` y `CoberturaEvento` (`tiene_en_vivo`, unicidad) con TDD.
-- [ ] **T5** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk item 5 de T1 y verificación final de Iteración 1) | risk: `item 5` | status: `pending` | commit: `—` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
+- [x] **T1** (`S1`) | route: `inline` (bootstrap secuencial único, sin trigger de escritor paralelo) | risk: `item 5 (dependencies & tooling setup)` | status: `done` | commit: `6cd43d7` — Bootstrap Next.js 16 + TypeScript + Tailwind CSS + shadcn/ui + Vitest y estructura base.
+- [x] **T2** (`S2, S3`) | route: `inline` (módulos puros cohesivos ~150 líneas) | risk: `none` | status: `done` | commit: `55c3dc8` — Implementar URLs/Google Maps, slugs y validación jerárquica UBIGEO con TDD en Vitest.
+- [x] **T3** (`S4`) | route: `inline` (lógica temporal cohesiva ~200 líneas) | risk: `none` | status: `done` | commit: `edffbd8` — Implementar reglas de fechas `America/Lima`, rangos multi-día, estado pasado derivado, accesos rápidos y `.ics`/Google Calendar con TDD.
+- [x] **T4** (`S5, S6`) | route: `inline` (reglas de dominio de Evento, Productora y Cobertura ~250 líneas) | risk: `none` | status: `done` | commit: `45be732` — Implementar `Evento` (`BORRADOR | PUBLICADO | CANCELADO`, integridad de publicación), `Productora` y `CoberturaEvento` (`tiene_en_vivo`, unicidad) con TDD.
+- [x] **T5** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk item 5 de T1 y verificación final de Iteración 1) | risk: `item 5` | status: `done` | commit: `final-iter-1` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
 
 ## Log
 
@@ -103,3 +103,8 @@
 - **L3 (2026-12-13):** Autorización del usuario (verbatim):
   > Autorizo arrancar la Iteración 1. Ya registré danzapedia en Engram, así que puedes guardar las decisiones y la tarea en odd/tasks/ y Engram. Avanza con rama de feature y TDD estricto.
   - Rama creada: `feat/iter-1-bootstrap-domain` desde `cf38ad0`. Decisión de arquitectura guardada en Engram (`id: 2`, `architecture/mvp-domain-and-stack`).
+
+- **L4 (2026-12-13):** Cierre y verificación de Iteración 1:
+  - Verificador independiente (`odd-verifier`): **PASS** en `S1`..`S6`, sin bloqueantes. Se incorporó 1 test adicional en `src/domain/events/evento.test.ts` para cubrir `transitionEventoEstado(invalid, "PUBLICADO", catalog)` con rango de fechas y URL opcional inválidos.
+  - Evidencia final observada: `npm test` (7 archivos, 45/45 tests en verde), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm run build` (Next.js 16.5.1 Turbopack exit 0).
+  - Próximo paso: Iteración 2 (esquema PostgreSQL con Drizzle ORM, migraciones, seed oficial UBIGEO INEI y tests de integración con Vitest + PGlite).
