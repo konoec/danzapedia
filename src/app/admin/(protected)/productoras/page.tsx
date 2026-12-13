@@ -1,9 +1,11 @@
 import { ProductorasManager } from "@/components/admin/productoras-manager";
+import { requireAdminPageSession } from "@/infrastructure/auth/page-session";
 import { getAppContainer } from "@/infrastructure/container";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductorasPage() {
+  await requireAdminPageSession();
   const container = getAppContainer();
   const productoras = await container.adminProductoraService.listAll();
 

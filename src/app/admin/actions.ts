@@ -4,14 +4,9 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  EVENTO_ESTADOS,
   EVENTO_TIPOS,
   type EventoEstado,
   type EventoTipo,
-  PLATAFORMAS_COBERTURA,
-  type PlataformaCobertura,
-  TIPOS_COBERTURA,
-  type TipoCobertura,
 } from "@/domain";
 import { normalizeEmail } from "@/infrastructure/auth";
 import { getAppContainer } from "@/infrastructure/container";
@@ -42,24 +37,6 @@ function parseEventoTipo(raw: string): EventoTipo {
   return (EVENTO_TIPOS as readonly string[]).includes(raw)
     ? (raw as EventoTipo)
     : "CONCURSO";
-}
-
-function parseEventoEstado(raw: string): EventoEstado | null {
-  return (EVENTO_ESTADOS as readonly string[]).includes(raw)
-    ? (raw as EventoEstado)
-    : null;
-}
-
-function parsePlataforma(raw: string): PlataformaCobertura | null {
-  return (PLATAFORMAS_COBERTURA as readonly string[]).includes(raw)
-    ? (raw as PlataformaCobertura)
-    : null;
-}
-
-function parseTipoCobertura(raw: string): TipoCobertura | null {
-  return (TIPOS_COBERTURA as readonly string[]).includes(raw)
-    ? (raw as TipoCobertura)
-    : null;
 }
 
 export async function adminLoginAction(
@@ -173,21 +150,11 @@ export async function transitionEventoEstadoAction(
   id: string,
   rawTargetEstado: string,
 ): Promise<AdminActionResult<{ id: string; estado: EventoEstado }>> {
-  const targetEstado = parseEventoEstado(rawTargetEstado);
-  if (!targetEstado) {
-    return {
-      ok: false,
-      errorCode: "INVALID_ESTADO",
-      message: "Invalid target event status.",
-      fieldErrors: { estado: "Invalid target event status." },
-    };
-  }
-
   const result = await executeTransitionEventoEstado(
     getAppContainer(),
     await headers(),
     id,
-    targetEstado,
+    rawTargetEstado,
   );
   if (!result.ok) {
     return result;
@@ -284,36 +251,14 @@ export async function assignCoberturaAction(
   eventoId: string,
   formData: FormData,
 ): Promise<AdminActionResult<{ id: string; tiene_en_vivo: boolean }>> {
-  const plataforma = parsePlataforma(getFormString(formData, "plataforma"));
-  const tipoCobertura = parseTipoCobertura(
-    getFormString(formData, "tipo_cobertura"),
-  );
-
-  if (!plataforma) {
-    return {
-      ok: false,
-      errorCode: "INVALID_PLATAFORMA",
-      message: "Select a valid coverage platform.",
-      fieldErrors: { plataforma: "Select a valid coverage platform." },
-    };
-  }
-  if (!tipoCobertura) {
-    return {
-      ok: false,
-      errorCode: "INVALID_TIPO_COBERTURA",
-      message: "Select a valid coverage type.",
-      fieldErrors: { tipo_cobertura: "Select a valid coverage type." },
-    };
-  }
-
   const result = await executeAssignCobertura(
     getAppContainer(),
     await headers(),
     {
       evento_id: eventoId,
       productora_id: getFormString(formData, "productora_id"),
-      plataforma,
-      tipo_cobertura: tipoCobertura,
+      plataforma: getFormString(formData, "plataforma"),
+      tipo_cobertura: getFormString(formData, "tipo_cobertura"),
       url: getFormString(formData, "url"),
     },
   );

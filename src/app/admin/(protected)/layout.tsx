@@ -1,10 +1,7 @@
-import { headers } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { adminLogoutAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
-import { getAppContainer } from "@/infrastructure/container";
-import { getVerifiedAdminSession } from "@/infrastructure/http/admin-action-executor";
+import { requireAdminPageSession } from "@/infrastructure/auth/page-session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +10,7 @@ export default async function ProtectedAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getVerifiedAdminSession(
-    getAppContainer(),
-    await headers(),
-  );
-  if (!session) {
-    redirect("/admin/login");
-  }
+  const session = await requireAdminPageSession();
 
   return (
     <div className="min-h-screen bg-muted/20">

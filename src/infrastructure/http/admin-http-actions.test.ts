@@ -15,9 +15,11 @@ import {
   executeCreateProductora,
   executeDeleteEvento,
   executeDeleteProductora,
+  executeProtectedAdminRead,
   executeTransitionEventoEstado,
   executeUnassignCobertura,
   executeUpdateEvento,
+  executeUpdateProductora,
   formatLimaDateTimeInput,
   parseLimaDateTimeInput,
 } from "./admin-action-executor";
@@ -144,22 +146,94 @@ describe("T3 — HTTP boundary, proxy, UBIGEO API, and protected admin actions",
     const { container, adminHeaders } = await setupEnv();
     const emptyHeaders = new Headers();
 
-    // Unauthenticated requests are rejected across all admin mutations
-    const unauthDraft = await executeCreateEventoDraft(container, emptyHeaders, {
-      titulo: "No Auth",
-      tipo: "CONCURSO",
+    // Unauthenticated and forged-cookie requests are rejected BEFORE input validation across all 9 admin executors
+    const forgedHeaders = new Headers({
+      cookie: "better-auth.session_token=forged-invalid-token",
     });
-    expect(unauthDraft.ok).toBe(false);
-    if (!unauthDraft.ok) {
-      expect(unauthDraft.errorCode).toBe("UNAUTHORIZED");
+
+    for (const headersToTest of [emptyHeaders, forgedHeaders]) {
+      const calls = await Promise.all([
+        executeCreateEventoDraft(container, headersToTest, {
+          titulo: "No Auth",
+          tipo: "CONCURSO",
+        }),
+        executeUpdateEvento(container, headersToTest, "bad-id", {
+          titulo: "No Auth",
+          tipo: "CONCURSO",
+        }),
+        executeTransitionEventoEstado(
+          container,
+          headersToTest,
+          "bad-id",
+          "INVALID_ESTADO_VALUE",
+        ),
+        executeDeleteEvento(container, headersToTest, "bad-id"),
+        executeCreateProductora(container, headersToTest, {
+          nombre: "No Auth Prod",
+        }),
+        executeUpdateProductora(container, headersToTest, "bad-id", {
+          nombre: "No Auth Prod",
+        }),
+        executeDeleteProductora(container, headersToTest, "bad-id"),
+        executeAssignCobertura(container, headersToTest, {
+          evento_id: "bad-id",
+          productora_id: "bad-id",
+          plataforma: "INVALID_PLATAFORMA",
+          tipo_cobertura: "INVALID_TIPO",
+          url: "not-a-url",
+        }),
+        executeUnassignCobertura(container, headersToTest, "bad-id", "bad-id"),
+      ]);
+
+      for (const result of calls) {
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.errorCode).toBe("UNAUTHORIZED");
+        }
+      }
+
+      let loaderInvoked = false;
+      const unauthRead = await executeProtectedAdminRead(
+        container,
+        headersToTest,
+        async () => {
+          loaderInvoked = true;
+          return container.adminEventoService.list();
+        },
+      );
+      expect(unauthRead.ok).toBe(false);
+      expect(loaderInvoked).toBe(false);
     }
 
-    const unauthProd = await executeCreateProductora(container, emptyHeaders, {
-      nombre: "No Auth Prod",
-    });
-    expect(unauthProd.ok).toBe(false);
-    if (!unauthProd.ok) {
-      expect(unauthProd.errorCode).toBe("UNAUTHORIZED");
+    // Non-UUID id returns null cleanly rather than throwing PostgreSQL 22P02
+    expect(await container.adminEventoService.getById("not-a-uuid")).toBeNull();
+
+    // Authenticated admin still receives domain/enum validation errors for invalid enums
+    const invalidEstadoAuthed = await executeTransitionEventoEstado(
+      container,
+      adminHeaders,
+      "00000000-0000-0000-0000-000000000000",
+      "INVALID_ESTADO_VALUE",
+    );
+    expect(invalidEstadoAuthed.ok).toBe(false);
+    if (!invalidEstadoAuthed.ok) {
+      expect(invalidEstadoAuthed.errorCode).toBe("INVALID_ESTADO");
+    }
+
+    const invalidPlataformaAuthed = await executeAssignCobertura(
+      container,
+      adminHeaders,
+      {
+        evento_id: "00000000-0000-0000-0000-000000000000",
+        productora_id: "00000000-0000-0000-0000-000000000000",
+        plataforma: "INVALID_PLATAFORMA",
+        tipo_cobertura: "EN_VIVO",
+        url: "https://youtube.com/live/test",
+      },
+    );
+    expect(invalidPlataformaAuthed.ok).toBe(false);
+    if (!invalidPlataformaAuthed.ok) {
+      expect(invalidPlataformaAuthed.errorCode).toBe("INVALID_PLATAFORMA");
     }
 
     // Authenticated admin can create, update, publish, attach/detach coverage, and delete

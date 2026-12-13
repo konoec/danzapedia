@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EVENTO_ESTADOS, type EventoEstado } from "@/domain";
+import { requireAdminPageSession } from "@/infrastructure/auth/page-session";
 import { getAppContainer } from "@/infrastructure/container";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ function formatLimaDate(date: Date | null): string {
 export default async function AdminEventosPage({
   searchParams,
 }: AdminEventosPageProps) {
+  await requireAdminPageSession();
+
   const params = await searchParams;
   const estado =
     params.estado &&

@@ -15,6 +15,9 @@ import {
   ok,
 } from "@/domain";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class AdminEventoService {
   constructor(private readonly eventoRepo: EventoRepository) {}
 
@@ -25,10 +28,11 @@ export class AdminEventoService {
   }
 
   async getById(id: string): Promise<EventoDetail | null> {
-    if (!id.trim()) {
+    const trimmed = id.trim();
+    if (!UUID_REGEX.test(trimmed)) {
       return null;
     }
-    return this.eventoRepo.findById(id.trim());
+    return this.eventoRepo.findById(trimmed);
   }
 
   async createDraft(

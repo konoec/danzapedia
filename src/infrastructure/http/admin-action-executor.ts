@@ -2,15 +2,18 @@ import type {
   AssignCoberturaResult,
   UnassignCoberturaResult,
 } from "@/application/services/admin-cobertura-service";
-import type {
-  DomainResult,
-  Evento,
-  EventoEstado,
-  EventoTipo,
-  PlataformaCobertura,
-  Productora,
-  ProductoraInput,
-  TipoCobertura,
+import {
+  EVENTO_ESTADOS,
+  type DomainResult,
+  type Evento,
+  type EventoEstado,
+  type EventoTipo,
+  PLATAFORMAS_COBERTURA,
+  type PlataformaCobertura,
+  type Productora,
+  type ProductoraInput,
+  TIPOS_COBERTURA,
+  type TipoCobertura,
 } from "@/domain";
 import {
   type AdminSessionContext,
@@ -51,8 +54,8 @@ export interface AdminEventoFormInput {
 export interface AdminCoberturaFormInput {
   evento_id: string;
   productora_id: string;
-  plataforma: PlataformaCobertura;
-  tipo_cobertura: TipoCobertura;
+  plataforma: string;
+  tipo_cobertura: string;
   url: string;
 }
 
@@ -178,6 +181,18 @@ export async function getVerifiedAdminSession(
   return guard.ok ? guard.value : null;
 }
 
+export async function executeProtectedAdminRead<T>(
+  container: AppContainer,
+  headers: Headers,
+  loader: () => Promise<T>,
+): Promise<AdminActionResult<T>> {
+  const authCheck = await authorizeAdmin(container, headers);
+  if (!authCheck.ok) return authCheck.response;
+
+  const data = await loader();
+  return { ok: true, data };
+}
+
 function buildEventoRepositoryInput(input: AdminEventoFormInput):
   | {
       ok: true;
@@ -285,14 +300,23 @@ export async function executeTransitionEventoEstado(
   container: AppContainer,
   headers: Headers,
   id: string,
-  targetEstado: EventoEstado,
+  targetEstado: string,
 ): Promise<AdminActionResult<Evento>> {
   const authCheck = await authorizeAdmin(container, headers);
   if (!authCheck.ok) return authCheck.response;
 
+  if (!(EVENTO_ESTADOS as readonly string[]).includes(targetEstado)) {
+    return {
+      ok: false,
+      errorCode: "INVALID_ESTADO",
+      message: "Invalid target event status.",
+      fieldErrors: { estado: "Invalid target event status." },
+    };
+  }
+
   const result = await container.adminEventoService.transitionEstado(
     id,
-    targetEstado,
+    targetEstado as EventoEstado,
   );
   return mapDomainErrors(result);
 }
@@ -354,7 +378,31 @@ export async function executeAssignCobertura(
   const authCheck = await authorizeAdmin(container, headers);
   if (!authCheck.ok) return authCheck.response;
 
-  const result = await container.adminCoberturaService.assign(input);
+  if (!(PLATAFORMAS_COBERTURA as readonly string[]).includes(input.plataforma)) {
+    return {
+      ok: false,
+      errorCode: "INVALID_PLATAFORMA",
+      message: "Select a valid coverage platform.",
+      fieldErrors: { plataforma: "Select a valid coverage platform." },
+    };
+  }
+
+  if (!(TIPOS_COBERTURA as readonly string[]).includes(input.tipo_cobertura)) {
+    return {
+      ok: false,
+      errorCode: "INVALID_TIPO_COBERTURA",
+      message: "Select a valid coverage type.",
+      fieldErrors: { tipo_cobertura: "Select a valid coverage type." },
+    };
+  }
+
+  const result = await container.adminCoberturaService.assign({
+    evento_id: input.evento_id,
+    productora_id: input.productora_id,
+    plataforma: input.plataforma as PlataformaCobertura,
+    tipo_cobertura: input.tipo_cobertura as TipoCobertura,
+    url: input.url,
+  });
   return mapDomainErrors(result);
 }
 

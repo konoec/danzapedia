@@ -31,6 +31,7 @@ export function ProductorasManager({
 }: ProductorasManagerProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<Productora | null>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function ProductorasManager({
           : "Productora creada correctamente.",
       );
       setEditing(null);
+      setFormResetKey((prev) => prev + 1);
       form.reset();
       router.refresh();
     });
@@ -119,7 +121,7 @@ export function ProductorasManager({
           ) : null}
 
           <form
-            key={editing?.id ?? "new-productora"}
+            key={editing ? editing.id : `new-productora-${formResetKey}`}
             onSubmit={handleSubmit}
             className="space-y-4"
           >

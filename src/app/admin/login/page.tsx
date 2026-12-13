@@ -1,11 +1,7 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/login-form";
-import { getAppContainer } from "@/infrastructure/container";
-import {
-  getVerifiedAdminSession,
-  sanitizeAdminNextPath,
-} from "@/infrastructure/http/admin-action-executor";
+import { getCachedAdminSession } from "@/infrastructure/auth/page-session";
+import { sanitizeAdminNextPath } from "@/infrastructure/http/admin-action-executor";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +13,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const nextPath = sanitizeAdminNextPath(params.next);
 
-  const session = await getVerifiedAdminSession(
-    getAppContainer(),
-    await headers(),
-  );
+  const session = await getCachedAdminSession();
   if (session) {
     redirect(nextPath);
   }

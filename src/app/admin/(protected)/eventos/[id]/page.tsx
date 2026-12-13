@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoberturasManager } from "@/components/admin/coberturas-manager";
 import { EventoForm } from "@/components/admin/evento-form";
+import { requireAdminPageSession } from "@/infrastructure/auth/page-session";
 import { getAppContainer } from "@/infrastructure/container";
 import { formatLimaDateTimeInput } from "@/infrastructure/http/admin-action-executor";
 
@@ -14,6 +15,7 @@ interface AdminEventoDetailPageProps {
 export default async function AdminEventoDetailPage({
   params,
 }: AdminEventoDetailPageProps) {
+  await requireAdminPageSession();
   const { id } = await params;
   const container = getAppContainer();
   const detail = await container.adminEventoService.getById(id);
