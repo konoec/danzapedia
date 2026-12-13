@@ -37,12 +37,12 @@
 
 ## Tasks
 
-- [ ] **T1** (`S1`) | route: `inline` (auth core + SQL migration + seed CLI + tests PGlite) | risk: `item 1, item 2, item 5 (auth migration, single-admin security, better-auth dependency)` | status: `in_progress` — Instalar `better-auth`, agregar migración SQL plana + schema Drizzle, factory `createAuth`, `requireAdminSession()` y seed CLI `db:seed:admin` con TDD en PGlite.
-- [ ] **T2** (`S2`) | route: `inline` (servicios de aplicación admin + contenedor DI) | risk: `none` | status: `pending` — Implementar `AdminEventoService`, `AdminProductoraService`, `AdminCoberturaService`, `UbigeoQueryService` y contenedor DI con TDD en PGlite.
-- [ ] **T3** (`S3`) | route: `inline` (Route Handlers, `src/proxy.ts` y Server Actions protegidas) | risk: `item 2 (auth boundaries on admin routes and Server Actions)` | status: `pending` — Implementar `/api/auth/[...all]`, `/api/ubigeo`, `src/proxy.ts` y Server Actions protegidas con TDD.
-- [ ] **T4** (`S4`) | route: `inline` (puerto `MediaStorage`, adaptador R2 SigV4 opcional y endpoint presign) | risk: `item 2 (admin-gated presigned upload endpoint)` | status: `pending` — Implementar puerto `MediaStorage`, adaptador Cloudflare R2 opcional (presigned PUT URL) y `POST /api/admin/uploads/presign` con TDD.
-- [ ] **T5** (`S5`) | route: `inline` (UI `/admin` cohesiva en App Router + shadcn/ui) | risk: `item 2 (admin layout session gate)` | status: `pending` — Construir `/admin/login`, layout privado, CRUD de Eventos (UBIGEO en cascada, estados, Coberturas) y CRUD de Productoras + tests de parsers/formularios.
-- [ ] **T6** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk items 1, 2, 5) | risk: `item 1, item 2, item 5` | status: `pending` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
+- [x] **T1** (`S1`) | route: `inline` (auth core + SQL migration + seed CLI + tests PGlite) | risk: `item 1, item 2, item 5 (auth migration, single-admin security, better-auth dependency)` | status: `done` | commit: `ccdaf56` — Instalar `better-auth`, agregar migración SQL plana + schema Drizzle, factory `createAuth`, `requireAdminSession()` y seed CLI `db:seed:admin` con TDD en PGlite.
+- [x] **T2** (`S2`) | route: `inline` (servicios de aplicación admin + contenedor DI) | risk: `none` | status: `done` | commit: `a31c87e` — Implementar `AdminEventoService`, `AdminProductoraService`, `AdminCoberturaService`, `UbigeoQueryService` y contenedor DI con TDD en PGlite.
+- [x] **T3** (`S3`) | route: `inline` (Route Handlers, `src/proxy.ts` y Server Actions protegidas) | risk: `item 2 (auth boundaries on admin routes and Server Actions)` | status: `done` | commit: `557e50b` — Implementar `/api/auth/[...all]`, `/api/ubigeo`, `src/proxy.ts` y Server Actions protegidas con TDD.
+- [x] **T4** (`S4`) | route: `inline` (puerto `MediaStorage`, adaptador R2 SigV4 opcional y endpoint presign) | risk: `item 2 (admin-gated presigned upload endpoint)` | status: `done` | commit: `0374879` — Implementar puerto `MediaStorage`, adaptador Cloudflare R2 opcional (presigned PUT URL) y `POST /api/admin/uploads/presign` con TDD.
+- [x] **T5** (`S5`) | route: `inline` (UI `/admin` cohesiva en App Router + shadcn/ui) | risk: `item 2 (admin layout session gate)` | status: `done` | commit: `e2580e5` — Construir `/admin/login`, layout privado, CRUD de Eventos (UBIGEO en cascada, estados, Coberturas) y CRUD de Productoras + tests de parsers/formularios.
+- [x] **T6** (`S1-S6`) | route: `inline` + `delegated verifier` (cubre risk items 1, 2, 5) | risk: `item 1, item 2, item 5` | status: `done` | commit: `1f0225d` — Ejecutar suite completa (`vitest`, `typecheck`, `lint`, `next build`) y verificación independiente.
 
 ## Log
 
@@ -63,3 +63,18 @@
   > oka
   > si go
   - Rama `feat/iter-3-auth-admin-panel` creada desde `e6cbfc3`. Decisiones cerradas: vistas públicas diferidas a Iteración 4, seed CLI `npm run db:seed:admin` por env vars (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`), y estrategia de imágenes costo \$0 con Cloudflare R2 opcional por env vars (`R2_*`) + fallback a URL HTTPS directa.
+
+- **L3 (2026-12-13):** Cierre y verificación independiente de Iteración 3:
+  - Work-unit commits en `feat/iter-3-auth-admin-panel`:
+    - `ccdaf56` (`T1`): `better-auth` + `migrations/20261213170000_better_auth.sql` + `schema.ts` + `createAuth` + `requireAdminSession()` + `npm run db:seed:admin` + `.env.example`.
+    - `a31c87e` (`T2`): `AdminEventoService`, `AdminProductoraService`, `AdminCoberturaService`, `UbigeoQueryService` y contenedor DI (`src/infrastructure/container.ts`).
+    - `557e50b` (`T3`): `/api/auth/[...all]`, `/api/ubigeo`, `src/proxy.ts` (Next.js 16) y Server Actions protegidas (`src/app/admin/actions.ts` + `admin-action-executor.ts`).
+    - `0374879` (`T4`): Puerto `MediaStorage`, adaptador Cloudflare R2 SigV4 opcional sin dependencias extra (`R2MediaStorage`) y `POST /api/admin/uploads/presign`.
+    - `e2580e5` (`T5`): Panel privado `/admin` (`/admin/login`, layout protegido, Eventos con UBIGEO en cascada/estados/Coberturas y Productoras).
+    - `1f0225d` (`T6`): Corrección de los 2 bloqueantes detectados por verificador independiente (`odd-verifier`):
+      1. `S5` (crítico): agregado `src/infrastructure/auth/page-session.ts` (`React.cache` `requireAdminPageSession()`) invocado al inicio de `ProtectedAdminLayout` y de cada `page.tsx` protegido (cierra bypass por navegación parcial RSC en Next.js 16 App Router).
+      2. `S3` (medio): validación de enums movida dentro de `executeTransitionEventoEstado` y `executeAssignCobertura` *después* de `authorizeAdmin()`, garantizando `UNAUTHORIZED` ante requests sin sesión + tests de regresión cubriendo los 9 ejecutores con headers vacíos y cookies falsificadas.
+      - También aplicadas 2 mejoras menores: validación de UUID en `AdminEventoService.getById` (evita PostgreSQL `22P02` en rutas dinámicas) y reset limpio de `MediaUrlField` tras crear productora.
+  - Recheck independiente (`odd-verifier`): **PASS** en `S1–S6`, sin bloqueantes abiertos.
+  - Evidencia final observada: `npm test` (**17 archivos, 71/71 tests** en verde), `npm run typecheck` (exit 0), `npm run lint` (exit 0), `npm run build` (Next.js 16.5.1 Turbopack exit 0 con `ƒ Proxy (Middleware)` y rutas `/admin/*` y `/api/*` dinámicas).
+  - Próximo paso: Revisar/mergear `feat/iter-3-auth-admin-panel` en `main` (pendiente de decisión del usuario) e iniciar Iteración 4 (vistas públicas: Agenda con filtros combinables, Calendario mensual, detalle `/eventos/[slug]` con `.ics`/Google Calendar, perfil `/productoras/[slug]` y SEO/OG).
