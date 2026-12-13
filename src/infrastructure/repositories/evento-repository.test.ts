@@ -156,6 +156,24 @@ describe("DrizzleEventoRepository (PGlite)", () => {
       (await eventoRepo.findPublicBySlug("concurso-nacional-de-saya-caporal"))
         ?.evento.estado,
     ).toBe("CANCELADO");
+
+    // Cannot corrupt a CANCELADO event by stripping required publication fields
+    const corruptCancelled = await eventoRepo.update(draftRes.value.id, {
+      titulo: "Concurso Nacional de Saya Caporal",
+      tipo: "CONCURSO",
+      fecha_inicio: null,
+      ubigeo_codigo: null,
+      lugar: null,
+      maps_url: null,
+    });
+    expect(corruptCancelled.ok).toBe(false);
+
+    // Admin list sees CANCELADO and delete removes it cleanly
+    const adminList = await eventoRepo.listForAdmin({ estado: "CANCELADO" });
+    expect(adminList.total).toBe(1);
+    expect(adminList.items[0]?.evento.id).toBe(draftRes.value.id);
+    expect(await eventoRepo.delete(draftRes.value.id)).toBe(true);
+    expect(await eventoRepo.findById(draftRes.value.id)).toBeNull();
   });
 
   it("filters public events by cascading UBIGEO, tipo, America/Lima month/range overlap, solo_en_vivo, text search, and pagination", async () => {
@@ -344,6 +362,36 @@ describe("DrizzleEventoRepository (PGlite)", () => {
     expect(
       distCanete.ok && distCanete.value.items.map((i) => i.evento.slug),
     ).toEqual(["concurso-negroide-canete"]);
+
+    // Mismatched parent/child UBIGEO filters combine with AND (return 0 instead of dropping parent)
+    const mismatchedProv = await eventoRepo.listPublic({
+      departamento_codigo: "08",
+      provincia_codigo: "1501",
+      now,
+    });
+    expect(mismatchedProv.ok && mismatchedProv.value.total).toBe(0);
+
+    const mismatchedDist = await eventoRepo.listPublic({
+      departamento_codigo: "08",
+      distrito_codigo: "150122",
+      now,
+    });
+    expect(mismatchedDist.ok && mismatchedDist.value.total).toBe(0);
+
+    // Whitespace-only UBIGEO filters are ignored cleanly
+    const blankUbigeo = await eventoRepo.listPublic({
+      departamento_codigo: "   ",
+      provincia_codigo: "",
+      now,
+    });
+    expect(blankUbigeo.ok && blankUbigeo.value.total).toBe(3);
+
+    // ILIKE special characters (% / _) are treated literally, not as SQL wildcards
+    const wildcardQuery = await eventoRepo.listPublic({
+      query: "%",
+      now,
+    });
+    expect(wildcardQuery.ok && wildcardQuery.value.total).toBe(0);
 
     // solo_en_vivo + tipo + text search (matches organizador / lugar / titulo)
     const liveOnly = await eventoRepo.listPublic({

@@ -87,7 +87,7 @@ CREATE TABLE eventos (
     fecha_fin IS NULL OR (fecha_inicio IS NOT NULL AND fecha_fin > fecha_inicio)
   ),
   CONSTRAINT chk_eventos_publicacion CHECK (
-    estado <> 'PUBLICADO' OR (
+    estado = 'BORRADOR' OR (
       btrim(titulo) <> ''
       AND fecha_inicio IS NOT NULL
       AND ubigeo_codigo IS NOT NULL

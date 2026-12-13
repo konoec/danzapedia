@@ -152,7 +152,7 @@ export const eventos = pgTable(
     ),
     check(
       "chk_eventos_publicacion",
-      sql`${table.estado} <> 'PUBLICADO' OR (btrim(${table.titulo}) <> '' AND ${table.fecha_inicio} IS NOT NULL AND ${table.ubigeo_codigo} IS NOT NULL AND ${table.lugar} IS NOT NULL AND btrim(${table.lugar}) <> '' AND ${table.maps_url} IS NOT NULL AND btrim(${table.maps_url}) <> '')`,
+      sql`${table.estado} = 'BORRADOR' OR (btrim(${table.titulo}) <> '' AND ${table.fecha_inicio} IS NOT NULL AND ${table.ubigeo_codigo} IS NOT NULL AND ${table.lugar} IS NOT NULL AND btrim(${table.lugar}) <> '' AND ${table.maps_url} IS NOT NULL AND btrim(${table.maps_url}) <> '')`,
     ),
   ],
 );

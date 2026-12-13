@@ -147,6 +147,20 @@ describe("PostgreSQL schema & SQL constraints (PGlite)", () => {
       }),
     ).rejects.toThrow();
 
+    // CANCELADO without required publication fields also fails (publicly visible state)
+    await expect(
+      db.insert(eventos).values({
+        slug: "cancelado-incompleto",
+        titulo: "Cancelado Incompleto",
+        tipo: "CONCURSO",
+        estado: "CANCELADO",
+        fecha_inicio: null,
+        ubigeo_codigo: null,
+        lugar: null,
+        maps_url: null,
+      }),
+    ).rejects.toThrow();
+
     // Unknown UBIGEO FK fails
     await expect(
       db.insert(eventos).values({

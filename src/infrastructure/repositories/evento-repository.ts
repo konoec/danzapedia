@@ -37,6 +37,7 @@ import {
   generateSlug,
   getMonthRange,
   getQuickDateRange,
+  isEventoPubliclyVisible,
   ok,
   transitionEventoEstado,
   validateEventoDraft,
@@ -218,10 +219,9 @@ export class DrizzleEventoRepository implements EventoRepository {
     }
 
     const catalog = await this.ubigeoRepo.loadDomainCatalog();
-    const validation =
-      existingRow.estado === "PUBLICADO"
-        ? validateEventoForPublication(input, catalog)
-        : validateEventoDraft(input, catalog);
+    const validation = isEventoPubliclyVisible(existingRow.estado)
+      ? validateEventoForPublication(input, catalog)
+      : validateEventoDraft(input, catalog);
 
     if (!validation.ok) {
       return validation;
@@ -374,19 +374,20 @@ export class DrizzleEventoRepository implements EventoRepository {
       isNotNull(eventos.fecha_inicio),
     ];
 
-    if (filter.distrito_codigo) {
-      conditions.push(eq(ubigeoDistritos.codigo, filter.distrito_codigo.trim()));
-    } else if (filter.provincia_codigo) {
+    const departamentoCodigo = normalizeOptionalText(filter.departamento_codigo);
+    const provinciaCodigo = normalizeOptionalText(filter.provincia_codigo);
+    const distritoCodigo = normalizeOptionalText(filter.distrito_codigo);
+
+    if (departamentoCodigo) {
       conditions.push(
-        eq(ubigeoDistritos.provincia_codigo, filter.provincia_codigo.trim()),
+        eq(ubigeoDistritos.departamento_codigo, departamentoCodigo),
       );
-    } else if (filter.departamento_codigo) {
-      conditions.push(
-        eq(
-          ubigeoDistritos.departamento_codigo,
-          filter.departamento_codigo.trim(),
-        ),
-      );
+    }
+    if (provinciaCodigo) {
+      conditions.push(eq(ubigeoDistritos.provincia_codigo, provinciaCodigo));
+    }
+    if (distritoCodigo) {
+      conditions.push(eq(ubigeoDistritos.codigo, distritoCodigo));
     }
 
     if (filter.tipo) {

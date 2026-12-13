@@ -66,7 +66,7 @@ export async function listSqlMigrationFiles(
   const sqlFilenames = entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".sql"))
     .map((entry) => entry.name)
-    .sort((a, b) => a.localeCompare(b));
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
   for (const filename of sqlFilenames) {
     if (!MIGRATION_FILENAME_REGEX.test(filename)) {
